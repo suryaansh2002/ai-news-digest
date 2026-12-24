@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: ai-digest
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # Production targets the live DB (ai_digest). Anywhere APP_ENV is unset
+      # defaults to "dev" (ai_digest_dev) so local runs can't touch prod.
+      - key: APP_ENV
+        value: prod
+      - key: MONGO_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: API_KEY
+        sync: false
+      # --- Digest LLM providers (free tiers, tried in order NVIDIA -> OpenRouter -> Gemini). ---
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+    # Non-secret tuning (models, cron, thresholds) is in config/config.yaml, committed to the repo.

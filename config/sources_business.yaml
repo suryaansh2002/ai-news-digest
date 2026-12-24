@@ -1,0 +1,62 @@
+# Sources for the "AI for Professionals" edition (separate from sources.yaml).
+# Curated for: top relevant AI happenings, staying conversant, using AI well at
+# work — NOT deep research/math (that's the tech edition) and NOT listicle fluff.
+# All feeds verified live when added.
+
+hn: false        # Hacker News skews too technical for this edition
+arxiv: []        # no papers
+medium_tags: []  # Medium is mostly fluff for this audience; curated newsletters cover it better
+
+scrape:
+  # Product/company announcements with no clean RSS (scraped from listing HTML)
+  - name: "Anthropic"
+    url: "https://www.anthropic.com/news"
+    base: "https://www.anthropic.com"
+    pattern: "/news/[a-z0-9-]+"
+    limit: 12
+  - name: "Mistral"
+    url: "https://mistral.ai/news"
+    base: "https://mistral.ai"
+    pattern: "/news/[a-z0-9-]+"
+    limit: 12
+
+rss:
+  # --- Curated high-signal newsletters / analysis ---
+  # Dropped 2026-09-12 (zero-yield): One Useful Thing, Stratechery, Platformer, Lenny's
+  # Newsletter, Ben's Bites, Big Technology, AI Snake Oil, ChinAI — 8 sources, ~180 items
+  # fetched over one week, 0 ever selected on the builder-anchored rubric. Not a fetch
+  # problem (all live) — this is the rubric correctly deciding general industry/business
+  # commentary loses every time to build-relevant substance, so keeping them was pure
+  # fetch/scoring overhead. Re-add any of them if what you want from the digest changes.
+  - name: "Exponential View"
+    url: "https://www.exponentialview.co/feed"        # Azeem Azhar — strategy/society
+  - name: "TLDR AI"
+    url: "https://tldr.tech/api/rss/ai"               # concise daily roundup
+  - name: "Interconnects"
+    url: "https://www.interconnects.ai/feed"          # Nathan Lambert — technical-industry analysis
+
+  # --- Industry journalism ---
+  - name: "TechCrunch AI"
+    url: "https://techcrunch.com/category/artificial-intelligence/feed/"
+  - name: "The Verge AI"
+    url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+  - name: "Wired AI"
+    url: "https://www.wired.com/feed/tag/ai/latest/rss"
+  - name: "MIT Tech Review AI"
+    url: "https://www.technologyreview.com/topic/artificial-intelligence/feed/"
+  - name: "Ars Technica AI"
+    url: "https://arstechnica.com/ai/feed/"
+  - name: "The Decoder"
+    url: "https://the-decoder.com/feed/"
+  - name: "VentureBeat AI"
+    url: "https://venturebeat.com/category/ai/feed/"
+  - name: "The Guardian AI"
+    url: "https://www.theguardian.com/technology/artificialintelligenceai/rss"
+
+  # --- Accessible company / product announcements ---
+  - name: "OpenAI"
+    url: "https://openai.com/news/rss.xml"
+  - name: "Google Keyword"
+    url: "https://blog.google/rss/"
+
+  # TODO (no clean feed — scrape candidates): The Batch (DeepLearning.AI), The Neuron

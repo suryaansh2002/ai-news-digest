@@ -1,0 +1,107 @@
+# Non-secret application config. Committed to the repo and editable.
+# Secrets (API keys, tokens, connection strings) live in .env, not here.
+
+# --- LLM models ---
+# Groq DECOMMISSIONED llama-3.3-70b-versatile (2026: /v1/models 404s on it), which silently
+# broke every scoring and summarize call. Checked against the live model list on 2026-09-05;
+# both of these support JSON mode, which _score_batch and summarize require.
+groq_model: openai/gpt-oss-20b
+# Reasoning model for /summarisemath, /ask and brief repair; falls back to groq_model on error.
+groq_model_reasoning: openai/gpt-oss-120b
+
+# --- Database ---
+mongo_db: ai_digest
+
+# --- Master cron switch ---
+# false = the daily digest cron is off.
+# Startup purges the persisted APScheduler jobstore too, so nothing fires from a stale
+# job. Webhooks / on-demand commands / the admin API are unaffected. Set true + redeploy
+# to resume the schedules.
+scheduler_enabled: true
+
+# --- Cron schedule (UTC) --- (only used when scheduler_enabled is true)
+# 23:00 UTC = 7:00 AM Singapore (SGT is UTC+8)
+cron_hour: 23
+cron_minute: 0
+
+# Timezone used to LABEL and look up digests by date (the cron above stays in
+# UTC). 23:00 UTC fires at 07:00 the next day in Asia/Singapore, so that digest
+# is correctly dated as the Singapore "today".
+timezone: Asia/Singapore
+
+# --- Pipeline tuning ---
+lookback_hours: 72   # default recency window for new items
+# Per-source recency overrides. Low-cadence, high-quality sources (labs, safety,
+# weekly curators) get a wider window so a weekly post still surfaces; the daily
+# firehose (arXiv, Reddit, HN, Medium, Simon Willison) stays at lookback_hours.
+# First matching tier wins; unmatched sources use lookback_hours.
+lookback_overrides:
+  - match: ["Anthropic", "OpenAI", "DeepMind", "Meta AI", "Google Research",
+            "Microsoft Research", "Hugging Face", "Mistral", "xAI", "DeepSeek"]
+    hours: 168   # 7 days — labs / research orgs publish a few times a week
+  - match: ["AI Alignment Forum", "Latent Space", "Together", "Import AI", "Sebastian"]
+    hours: 168   # 7 days — weekly-ish safety / applied / curators
+  - match: ["Exponential View", "MIT Tech", "Interconnects", "Google Keyword"]
+    hours: 168   # 7 days — weekly-cadence analysts / newsletters
+top_n: 10            # max items per digest
+min_score: 7         # floor quality threshold (0-10); items below this never appear
+max_per_source: 30   # per-feed fetch cap
+
+# Two-tier selection. "Strong" items (score >= strong_score) always make the
+# digest. Weaker-but-acceptable items (min_score..strong_score) only pad toward
+# top_n when there are fewer than min_strong strong ones — so quiet days ship
+# fewer-but-great rather than padding with mediocre fillers.
+strong_score: 8      # 0-10; items at/above this are "strong" and always included
+min_strong: 5        # if fewer than 5 strong (>=8/10) items exist, weak (7-7.9) items pad toward
+                     # top_n. top_n is still a ceiling, not a guarantee — a day with 2 strong and
+                     # 1 weak ships 3, not 10. Set to 0 to never pad with weak items.
+
+# --- Scoring / prioritization ---
+# The LLM scores each item 0-100 for relevance (quality bar = min_score x 10).
+# These weights are ADDED to the LLM score to decide ORDER among items that pass
+# the bar, so more authoritative / fresher sources sort to the top. First
+# matching tier wins; anything unmatched ("the rest") gets 0.
+source_weights:
+  - match: ["Anthropic", "OpenAI", "DeepMind", "Google Research", "Microsoft Research",
+            "Meta AI", "Mistral", "xAI", "DeepSeek", "Hugging Face"]
+    weight: 12   # frontier labs & research orgs
+  - match: ["Exponential View", "MIT Tech", "Interconnects", "Google Keyword"]
+    weight: 12   # weekly analysts whose pieces reframe things
+  - match: ["arXiv"]
+    weight: 6    # papers
+  - match: ["TechCrunch", "The Verge", "Wired", "Ars Technica", "The Decoder",
+            "The Guardian", "VentureBeat"]
+    weight: 6    # trade press
+  - match: ["Medium"]
+    weight: 3
+# Max points added for the freshest item, decaying linearly to 0 across the
+# lookback window. Acts as a tiebreaker so newer news sorts higher.
+recency_boost_max: 5
+
+# Max items one source may contribute to a single digest (arXiv categories count
+# as one "arXiv", Medium tags as one "Medium"). Hard cap: if there isn't enough
+# source diversity, the digest ships fewer than top_n rather than over-represent
+# one feed. Set to 0 to disable.
+max_per_source_digest: 3
+
+# Quality penalty subtracted from a source's relevance score BEFORE the
+# qualifying bar (min_score x 10). Use for sources the model systematically
+# over-scores. Medium listicles often score as high as real posts, so a sizable
+# penalty means only a near-perfect Medium item clears the bar. Lower it to let
+# more Medium through.
+source_quality_penalties:
+  - match: ["Medium"]
+    penalty: 30   # the model over-scores Medium; this demotes it to weak/padding only
+
+# Sources whose dead-feed streak is tracked as normal but never triggers the admin alert.
+# TEMPORARY, added 2026-09-16: all three scrape sources (the entire `scrape` source type)
+# started returning 0 items on Render within days of each other (Anthropic/Meta AI streak 5,
+# Mistral streak 3) with ZERO code changes on the scrape path since 2026-09-12. All three fetch
+# fine, with real current content, from a residential IP at the same time. That pattern — every
+# scrape source failing together, working everywhere except Render — points at an IP-based block
+# from the sites' CDN/bot-protection (the same class of thing already documented for Reddit and
+# OpenAI body-fetches), not three coincidental site redesigns. Muted while that's confirmed;
+# remove names here once resolved one way or the other, and check `source_health` for
+# `digest:Anthropic` / `digest:Meta AI` / `digest:Mistral` — if their zero_streak is still
+# climbing, the underlying problem hasn't gone away, only the alert has.
+dead_feed_alert_muted: ["Anthropic", "Meta AI", "Mistral"]

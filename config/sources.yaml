@@ -1,0 +1,77 @@
+hn: true
+
+# cs.LG dropped 2026-09-12: 64 papers fetched over one week, 0 ever selected, while cs.AI
+# (120 fetched -> 6 kept) and cs.CL (79 -> 6) were both productive on the same rubric/weight/
+# window. cs.LG's "most recent" listing is diluted with non-LLM applied-ML papers (bio, finance,
+# classical RL) that don't clear the bar — pure scoring cost for zero output. Re-add if that
+# changes, ideally with a keyword-filtered query rather than the raw category firehose.
+arxiv:
+  - cs.AI
+  - cs.CL
+
+# Kept lean for the deep-tech edition: the two most technical tags only.
+# (artificial-intelligence / generative-ai are broad/consumer — save for a
+# future "AI for professionals" edition.) Medium is also penalized in config.yaml.
+medium_tags:
+  - llm
+  - machine-learning
+
+scrape:
+  # Sites without working RSS feeds — scraped from listing HTML
+  - name: "Anthropic"
+    url: "https://www.anthropic.com/news"
+    base: "https://www.anthropic.com"
+    pattern: "/news/[a-z0-9-]+"
+    limit: 12
+  - name: "Meta AI"
+    url: "https://ai.meta.com/blog/"
+    base: "https://ai.meta.com"
+    pattern: "/blog/[a-z0-9_-]+/"
+    limit: 12
+  - name: "Mistral"
+    url: "https://mistral.ai/news"
+    base: "https://mistral.ai"
+    pattern: "/news/[a-z0-9-]+"
+    limit: 12
+
+rss:
+  # Lab / research-org blogs
+  - name: "OpenAI"
+    url: "https://openai.com/news/rss.xml"
+  - name: "Google DeepMind"
+    url: "https://deepmind.google/blog/rss.xml"
+  - name: "Hugging Face"
+    url: "https://huggingface.co/blog/feed.xml"
+  - name: "Google Research"
+    url: "https://research.google/blog/rss/"
+  - name: "Microsoft Research"
+    url: "https://www.microsoft.com/en-us/research/feed/"
+
+  # Applied AI engineering (inference, serving, agents, tooling)
+  - name: "Latent Space"
+    url: "https://www.latent.space/feed"
+  - name: "Together AI"
+    url: "https://www.together.ai/blog/rss.xml"
+
+  # AI safety / alignment
+  - name: "AI Alignment Forum"
+    url: "https://www.alignmentforum.org/feed.xml"
+
+  # Curators / newsletters
+  - name: "Simon Willison"
+    url: "https://simonwillison.net/atom/everything/"
+  - name: "Sebastian Raschka"
+    url: "https://magazine.sebastianraschka.com/feed"
+  - name: "Import AI"
+    url: "https://importai.substack.com/feed"
+  # The Sequence dropped 2026-09-12: 11 fetched over one week, 0 selected — zero-yield,
+  # same pattern as the business-analyst tier pruned the same day.
+
+  # Reddit
+  - name: "/r/MachineLearning"
+    url: "https://www.reddit.com/r/MachineLearning/top/.rss?t=day"
+  # /r/LocalLLaMA dropped 2026-09-12: 50 fetched over one week, 0 selected. Re-add if the
+  # rubric or your interests shift toward more open/local-model tooling coverage.
+
+  # TODO (no clean feed — would need scraping like Anthropic/Meta):
+  #   Transformer Circuits (Cloudflare-blocked), vLLM

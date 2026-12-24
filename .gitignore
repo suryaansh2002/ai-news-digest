@@ -1,0 +1,23 @@
+# Any secrets file, not just .env — ai-digest.env sat untracked in the repo root
+# with live Mongo credentials and three bot tokens. (.env.example is unaffected:
+# it does not end in ".env".)
+.env
+*.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+*.egg-info/
+dist/
+build/
+
+# Throwaway local scripts + PDF outputs (preview/sample helpers; never commit)
+/_*.py
+*_preview.pdf
+weekly_sample*.pdf
+send_weekly_pdfs_test.py
