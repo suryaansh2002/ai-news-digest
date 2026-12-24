@@ -14,12 +14,7 @@ llm_usage = db["llm_usage"]
 # daily quotas. No extra indexes needed (keyed by _id).
 provider_usage = db["provider_usage"]
 
-# Legacy: the "AI for Professionals" edition had its own collections until the two dailies
-# merged (2026-09-05). Nothing writes these any more — `articles_business` is still READ by
-# /ask and search so months of already-scored items stay answerable.
-articles_business = db["articles_business"]
-
-# Per-(edition, date) run locks (idempotency: stop overlapping scheduled + manual
+# Per-date run locks (idempotency: stop overlapping scheduled + manual
 # runs from double-broadcasting) and per-source zero-streak tracking (dead-feed
 # alerting). Keyed by _id, so no extra indexes are needed.
 runs = db["runs"]
@@ -30,8 +25,8 @@ source_health = db["source_health"]
 messages = db["messages"]
 
 # Deep-read cache, keyed by article _id: the first tap generates the breakdown (live fetch + one
-# LLM call) and stores it here; later taps get the identical cached HTML for free. Shared across
-# editions (article _id derives from the URL). TTL-expired so stale pages refresh.
+# LLM call) and stores it here; later taps get the identical cached HTML for free. Shared by
+# everyone (article _id derives from the URL). TTL-expired so stale pages refresh.
 deepreads = db["deepreads"]
 DEEPREAD_TTL_DAYS = 14
 

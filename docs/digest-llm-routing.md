@@ -1,6 +1,6 @@
 # Digest LLM routing — free multi-provider fallback
 
-How the digest (`app/digest/`) talks to LLMs since **2026-10-28**, when the Groq key stopped working.
+How the digest (`app/digest/`) talks to LLMs.
 Every digest LLM call goes through one function, `_chat()` in
 [app/digest/pipeline.py](../app/digest/pipeline.py), which tries three free providers in order and
 returns the first usable answer.
@@ -52,7 +52,7 @@ _chat(messages, task=..., response_format=...)
 - **Never retry the same provider.** A provider's failures cluster: we measured 35-55% failure
   on the next call after a first failure. Any error, including a timeout, goes straight to the next provider.
 - **The one exception is the JSON-mode retry.** Some providers reject the *whole* response when the model
-  runs out of budget mid-object (Groq used to do this). If the error text mentions `json` and JSON mode was
+  runs out of budget mid-object. If the error text mentions `json` and JSON mode was
   requested, the same provider gets one more try without `response_format`; the text is then run through
   `_extract_json`, which pulls the object out of a code fence or surrounding prose. That retry is not counted
   against the daily cap.
@@ -108,20 +108,14 @@ silently bad digest:
 | `.env` (local) | `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` (see `.env.example`) |
 | Render dashboard | the same three keys. They're declared in `render.yaml` as `sync:false`, so the values are set by hand |
 | `app/config.py` | the three fields are optional. The app starts without them; `_chat` simply has fewer providers to try |
-| Key values | live in `.env.shared-llm` (not in this repo). Never paste them into a prompt or commit them |
 
 To run with fewer providers, leave a key unset. To change a model, timeout or cap, edit `_PROVIDERS`. It is
 code, not `config.yaml`. To add a provider, append a tuple (name, base URL, `Settings` attr for the key, model,
 `extra_body`, timeout, daily cap or `None`) and add the matching `Settings` field.
 
-## Leftovers worth knowing about
+## Worth knowing
 
-- **The `model=` argument to `_chat()` is ignored.** `/ask` and `/summarisemath` still pass
-  `_reasoning_model()`, but each provider has one fixed model, so there's no bigger/smaller choice to make.
-  It's left in place to avoid touching both call sites for no behaviour change.
-- **Output quality depends on a smaller model than the old Groq setup.** Briefs, scoring spread and the word
-  band (60-100 words, `_voice_violations`) were tuned against the earlier models. Check a preview run after
-  any provider or model change.
+- **Output quality depends on the model.** Check a preview run after any provider or model change.
 
 ## Testing
 

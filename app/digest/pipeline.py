@@ -36,7 +36,7 @@ class PipelineAbort(Exception):
 # --- resilience tuning -------------------------------------------------------
 SOURCE_FETCH_TIMEOUT = 25       # seconds; one hung feed can't stall the run
 MIN_SCORE_COVERAGE = 0.5        # below this fraction of items scored -> abort (API failure)
-RUN_LOCK_LEASE_SECONDS = 1800   # a run holds its (edition, date) lock this long
+RUN_LOCK_LEASE_SECONDS = 1800   # a run holds its per-date lock this long
 DEAD_FEED_DAYS = 3              # alert when a source returns 0 items this many runs running
 
 INTERESTS = """You are curating for ONE reader: an engineer building AI products. What matters is
@@ -87,8 +87,7 @@ def _load_sources() -> dict:
 
 
 # --- Free multi-provider LLM fallback -----------------------------------------
-# Groq's key stopped working 2026-10-28. Replaced with three free OpenAI-compatible
-# providers, tried in order: NVIDIA -> OpenRouter -> Gemini. All three are free; no paid key
+# Three free OpenAI-compatible providers, tried in order: NVIDIA -> OpenRouter -> Gemini. All three are free; no paid key
 # is configured and nothing falls back to one, so usage is logged at $0 cost. NVIDIA has no
 # daily cap; OpenRouter (50/day) and Gemini (500/day) are limited by the `daily_cap` below.
 # Fallback rule: never retry the SAME
@@ -109,14 +108,6 @@ _PROVIDERS: list[tuple[str, str, str, str, dict, int, int | None]] = [
     ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini_api_key",
      "gemini-3.5-flash-lite", {}, 90, 400),
 ]
-
-
-def _reasoning_model() -> str:
-    """Vestigial: the free providers have one fixed model each, so there is no
-    bigger/reasoning-vs-default split to choose between any more. Kept so the two
-    `/ask` and `/summarisemath` call sites don't need their own special-casing;
-    `_chat` accepts (and ignores) the `model` kwarg they pass."""
-    return settings.groq_model_reasoning or settings.groq_model
 
 
 async def _record_usage(task: str, model: str, usage, user=None) -> None:
@@ -189,7 +180,6 @@ async def _chat(
     messages: list[dict],
     *,
     task: str,
-    model: str | None = None,
     response_format: dict | None = None,
     temperature: float = 0.3,
     user=None,
@@ -198,7 +188,7 @@ async def _chat(
     in order (NVIDIA -> OpenRouter -> Gemini), moving on immediately on any failure —
     including a timeout — rather than retrying the same provider (failures cluster).
     Records usage, strips <think> blocks, and extracts JSON defensively since not every
-    provider's `response_format` support is as strict as Groq's was."""
+    provider's `response_format` support is strict."""
     call_kwargs: dict = {"temperature": temperature}
     if response_format:
         call_kwargs["response_format"] = response_format
@@ -219,8 +209,8 @@ async def _chat(
         except Exception as e:
             # One deterministic extra attempt, same provider, WITHOUT response_format —
             # some of these providers reject the whole response rather than degrading
-            # gracefully when the model runs out of budget mid-object (Groq used to do
-            # this too). Anything else moves on to the next provider immediately.
+            # gracefully when the model runs out of budget mid-object.
+            # Anything else moves on to the next provider immediately.
             if response_format and "json" in str(e).lower():
                 try:
                     retry_kwargs = {k: v for k, v in call_kwargs.items()
@@ -333,7 +323,7 @@ async def dedupe_against_db(items: list[dict]) -> list[dict]:
 
 # --- run lock / alerting / dead-feed tracking -------------------------------
 async def _acquire_run_lock(key: str) -> bool:
-    """Atomically take a per-(edition, date) lease so overlapping scheduled +
+    """Atomically take a per-date lease so overlapping scheduled +
     manual runs can't double-broadcast. Returns False if another run holds it.
     The lease auto-expires (RUN_LOCK_LEASE_SECONDS) so a crashed run self-heals."""
     now = datetime.now(timezone.utc)
@@ -386,9 +376,8 @@ async def _check_source_health(
     `settings.dead_feed_alert_muted` sources still get their streak tracked (so the data is
     there when the mute is lifted) but are never added to `dead` — i.e. they never trigger the
     admin alert. Use this for a source that's suspected of a false-positive cause (e.g. Render's
-    IP being challenge-blocked by the site's CDN — checked 2026-09-16: Anthropic/Meta AI/Mistral
-    all fetch fine from a residential IP with zero code changes, so the alert is almost certainly
-    an infra artifact, not a dead feed) while that's confirmed one way or the other. Muting does
+    IP being challenge-blocked by the site's CDN)
+    rather than a dead feed. Muting does
     NOT stop the fetch attempt — only the alert."""
     transient = transient or set()
     muted = {m.lower() for m in settings.dead_feed_alert_muted}
@@ -692,8 +681,8 @@ async def _fetch_article_bodies(items: list[dict]) -> dict[int, str]:
 
 
 # Items per summarize call. Small on purpose: one call covering all 10 items exhausts the
-# model's output budget and Groq rejects the whole response with json_validate_failed (an
-# empty failed_generation), losing EVERY brief at once. Small chunks run concurrently, and a
+# model's output budget and the whole response comes back invalid, losing EVERY brief
+# at once. Small chunks run concurrently, and a
 # chunk that fails costs only its own items — and _retry_missing_briefs then re-runs those
 # items ONE at a time, which is the size that reliably completes.
 SUMMARIZE_CHUNK = 2
@@ -1214,7 +1203,7 @@ async def _run_pipeline(title_suffix: str = "", preview: bool = False) -> dict:
 
 
 async def run_pipeline(title_suffix: str = "", preview: bool = False) -> dict:
-    """Public entry point. Wraps _run_pipeline with a per-(edition, date) run lock
+    """Public entry point. Wraps _run_pipeline with a per-date run lock
     (so overlapping scheduled + manual runs can't double-broadcast) and turns a
     PipelineAbort into an admin alert + 'aborted' status instead of a broadcast.
     Preview runs skip the lock (they never broadcast or write)."""
@@ -1335,11 +1324,11 @@ async def _read_body(url: str, fallback_art: dict | None = None) -> str | None:
 
 async def _llm_breakdown(
     title: str, source: str, url: str, prompt: str, *, task: str,
-    model: str | None = None, user=None,
+    user=None,
 ) -> str:
     try:
         text = await _chat(
-            [{"role": "user", "content": prompt}], task=task, model=model,
+            [{"role": "user", "content": prompt}], task=task,
             temperature=0.3, user=user,
         )
     except Exception as e:
@@ -1473,7 +1462,7 @@ async def summarise_math(arg: str | int, user=None) -> str:
         return f"{_header(title or url, source, url)}\n\n<i>Couldn't read that source.</i>"
     prompt = f"{_MATH_PROMPT}TITLE: {title}\nSOURCE: {source}\nTEXT:\n{body}"
     return await _llm_breakdown(
-        title, source, url, prompt, task="summarisemath", model=_reasoning_model(), user=user
+        title, source, url, prompt, task="summarisemath", user=user
     )
 
 
@@ -1522,24 +1511,13 @@ async def search_articles(query: str, limit: int = 10) -> str:
 
 
 async def _ask_retrieve(query: dict, sort: list) -> list[dict]:
-    """Search the live archive AND the legacy `articles_business` archive (kept read-only after
-    the editions merged, so months of scored items stay answerable), merge, dedupe by _id, and
-    return the top items by score."""
-    from app.db import articles_business
-    rows: list[dict] = []
-    for coll in (articles, articles_business):
-        rows += [d async for d in coll.find(query).sort(sort).limit(12)]
-    seen: set[str] = set()
-    uniq: list[dict] = []
-    for d in sorted(rows, key=lambda x: (x.get("score") or 0), reverse=True):
-        if d["_id"] not in seen:
-            seen.add(d["_id"])
-            uniq.append(d)
-    return uniq[:15]
+    """The 15 best-scoring stored articles that match `query`."""
+    rows = [d async for d in articles.find(query).sort(sort).limit(15)]
+    return sorted(rows, key=lambda d: d.get("score") or 0, reverse=True)
 
 
 async def answer_question(question: str, user=None) -> str:
-    """RAG over stored articles (both editions): retrieve relevant ones, answer with citations."""
+    """RAG over stored articles: retrieve relevant ones, answer with citations."""
     question = (question or "").strip()
     if not question:
         return "<i>Usage: /ask &lt;your question&gt;</i>"
@@ -1578,7 +1556,6 @@ async def answer_question(question: str, user=None) -> str:
         answer = await _chat(
             [{"role": "user", "content": prompt}],
             task="ask",
-            model=_reasoning_model(),
             temperature=0.3,
             user=user,
         )

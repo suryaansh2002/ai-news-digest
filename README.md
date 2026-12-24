@@ -78,7 +78,7 @@ Tests: `.venv/bin/python -m pytest` (selection math + resilience/retry).
 Models, cron times, score thresholds, source weights, recency overrides, diversity caps.
 **This file overrides env** — it's passed as init kwargs to `Settings`. Restart after editing.
 
-`scheduler_enabled` is the master cron switch, **on since 2026-09-06** — the daily digest fires at
+`scheduler_enabled` is the master cron switch: the daily digest fires at
 `cron_hour`:`cron_minute` UTC (23:00 UTC = 07:00 SGT). Set it to `false` and redeploy to stop
 everything; startup then purges the persisted jobs so nothing can fire from a stale entry.
 
@@ -96,9 +96,8 @@ everything; startup then purges the persisted jobs so nothing can fire from a st
 | `/help` | the list above |
 
 Deep-read results are cached per article (`deepreads`, 14-day TTL), so a repeat tap is free.
-Commands are owner-only: anyone else gets a short "this digest is paused" reply — except the
-extra recipients, who get no reply at all (that message would be false for them, since
-they do receive the digest).
+Commands are owner-only: anyone else gets a short reply saying this is a personal
+bot. Extra recipients get no reply, since they do receive the digest.
 
 ---
 
@@ -118,8 +117,8 @@ they do receive the digest).
 
 ## Sources
 
-Defined in [`config/sources.yaml`](config/sources.yaml) (and `sources_business.yaml`) — 32 sources
-as of the 2026-09-12 quality review. Five kinds:
+Defined in [`config/sources.yaml`](config/sources.yaml) (and `sources_business.yaml`): 32
+sources of five kinds:
 
 - **`rss`** — labs/research orgs (OpenAI, DeepMind, Hugging Face, Google Research, Microsoft
   Research), applied AI eng (Latent Space, Together AI), safety (AI Alignment Forum), curators
@@ -137,7 +136,7 @@ Add or remove entries and restart; no code changes needed. Verify a feed URL whe
 blogs move or drop feeds (which is why Anthropic, Meta and Mistral are scraped). **Before adding a
 new source, check it actually converts** — a source that's fetched but never selected for a week
 or two is pure scoring overhead; `arXiv cs.LG` and 10 low-yield newsletters/subreddits were
-dropped 2026-09-12 on exactly that evidence.
+dropped on exactly that evidence.
 
 **Per-source recency.** Low-cadence sources get a 7-day window via `lookback_overrides`; the daily
 firehose stays at `lookback_hours` (72h). Without this a weekly source would only surface ~3 days
@@ -185,9 +184,8 @@ Each digest stores a `stats` block (`gathered`, `new_after_dedupe`, `in_lookback
 |---|---|
 | `articles` | every fetched item: `_id` (URL hash), title, url, source, `published`, `fetched_at`, `score` (0–10), `llm_score` (0–100), `rank_score`, `brief`, `category`, `sent` |
 | `digests` | one doc per date: `_id` = ISO date, rendered `markdown`, `article_ids`, `stats` |
-| `articles_business` | legacy, read-only: the old business edition's archive, still searched by `/ask` |
 | `llm_usage` | one doc per LLM call: task, model, tokens |
-| `runs` | per-`(edition, date)` run locks — stops overlapping scheduled + manual runs double-sending |
+| `runs` | per-date run locks — stops overlapping scheduled + manual runs double-sending |
 | `source_health` | per-source zero-streaks, for dead-feed alerting |
 | `messages` | full per-chat Telegram transcript |
 | `deepreads` | deep-read cache, 14-day TTL |
@@ -213,8 +211,6 @@ Render (Docker, free) + MongoDB Atlas (free) + an uptime pinger for the free-tie
 ```bash
 .venv/bin/python scripts/set_webhooks.py
 ```
-
-Render blocks outbound SMTP ports (25/465/587) — relevant only if email is ever reintroduced.
 
 ---
 

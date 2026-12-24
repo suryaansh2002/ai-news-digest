@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 # Repo root (config.py lives at app/config.py, so parent.parent is the root) and the committed
 # config dir. Other modules MUST resolve config/source files via CONFIG_DIR, not their own
-# `__file__` (which moves when a module is relocated — that bit us in the 2026-06 reorg).
+# `__file__`, which moves when a module is relocated.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = REPO_ROOT / "config"
 CONFIG_FILE = CONFIG_DIR / "config.yaml"
@@ -53,8 +53,6 @@ class Settings(BaseSettings):
     # (verified writable), so local development can never mutate the live DB.
     mongo_db_dev: str = "ai_digest_dev"
     # --- tuning: config.yaml (defaults here are the fallback if the file omits a key) ---
-    groq_model: str = "openai/gpt-oss-20b"
-    groq_model_reasoning: str | None = None
     mongo_db: str = "ai_digest"
     # Master cron switch for the whole process. OFF = nothing is scheduled.
     # Startup also purges the persisted APScheduler jobstore so a stale job can't fire
@@ -62,8 +60,6 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = False
     cron_hour: int = 23
     cron_minute: int = 0
-    business_cron_hour: int = 23
-    business_cron_minute: int = 30
     lookback_hours: int = 30
     lookback_overrides: list[dict] = []
     top_n: int = 10

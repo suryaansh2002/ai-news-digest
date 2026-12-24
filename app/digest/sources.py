@@ -410,8 +410,7 @@ async def fetch_scrape(
 async def fetch_hn(limit: int = 50) -> list[dict]:
     # Algolia's `query` param is plain free-text search, NOT boolean — it does not parse "OR".
     # The old query 'AI OR LLM OR "language model" OR "machine learning"' was matched almost
-    # literally and returned 2 hits in HN's ENTIRE history (verified directly against the API,
-    # 2026-09-12) — this source had contributed close to nothing since it was added. A single
+    # literally and returned 2 hits in HN's ENTIRE history (verified directly against the API) — this source had contributed close to nothing since it was added. A single
     # broad term plus the points filter gets real, current volume (18k+ matches); the LLM scoring
     # rubric — not a pre-filter — is what separates the AI-relevant hits from the noise, exactly
     # as it already does for every other high-volume source (RSS, arXiv, Reddit).

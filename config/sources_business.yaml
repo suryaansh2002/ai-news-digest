@@ -1,9 +1,9 @@
-# Sources for the "AI for Professionals" edition (separate from sources.yaml).
+# Product, industry and analysis sources, combined with sources.yaml into one digest.
 # Curated for: top relevant AI happenings, staying conversant, using AI well at
-# work — NOT deep research/math (that's the tech edition) and NOT listicle fluff.
+# work — NOT deep research/math (see sources.yaml) and NOT listicle fluff.
 # All feeds verified live when added.
 
-hn: false        # Hacker News skews too technical for this edition
+hn: false        # Hacker News skews too technical for this list
 arxiv: []        # no papers
 medium_tags: []  # Medium is mostly fluff for this audience; curated newsletters cover it better
 
@@ -22,7 +22,7 @@ scrape:
 
 rss:
   # --- Curated high-signal newsletters / analysis ---
-  # Dropped 2026-09-12 (zero-yield): One Useful Thing, Stratechery, Platformer, Lenny's
+  # Dropped (zero-yield): One Useful Thing, Stratechery, Platformer, Lenny's
   # Newsletter, Ben's Bites, Big Technology, AI Snake Oil, ChinAI — 8 sources, ~180 items
   # fetched over one week, 0 ever selected on the builder-anchored rubric. Not a fetch
   # problem (all live) — this is the rubric correctly deciding general industry/business

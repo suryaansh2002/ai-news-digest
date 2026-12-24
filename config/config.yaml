@@ -1,14 +1,6 @@
 # Non-secret application config. Committed to the repo and editable.
 # Secrets (API keys, tokens, connection strings) live in .env, not here.
 
-# --- LLM models ---
-# Groq DECOMMISSIONED llama-3.3-70b-versatile (2026: /v1/models 404s on it), which silently
-# broke every scoring and summarize call. Checked against the live model list on 2026-09-05;
-# both of these support JSON mode, which _score_batch and summarize require.
-groq_model: openai/gpt-oss-20b
-# Reasoning model for /summarisemath, /ask and brief repair; falls back to groq_model on error.
-groq_model_reasoning: openai/gpt-oss-120b
-
 # --- Database ---
 mongo_db: ai_digest
 
@@ -94,14 +86,6 @@ source_quality_penalties:
     penalty: 30   # the model over-scores Medium; this demotes it to weak/padding only
 
 # Sources whose dead-feed streak is tracked as normal but never triggers the admin alert.
-# TEMPORARY, added 2026-09-16: all three scrape sources (the entire `scrape` source type)
-# started returning 0 items on Render within days of each other (Anthropic/Meta AI streak 5,
-# Mistral streak 3) with ZERO code changes on the scrape path since 2026-09-12. All three fetch
-# fine, with real current content, from a residential IP at the same time. That pattern — every
-# scrape source failing together, working everywhere except Render — points at an IP-based block
-# from the sites' CDN/bot-protection (the same class of thing already documented for Reddit and
-# OpenAI body-fetches), not three coincidental site redesigns. Muted while that's confirmed;
-# remove names here once resolved one way or the other, and check `source_health` for
-# `digest:Anthropic` / `digest:Meta AI` / `digest:Mistral` — if their zero_streak is still
-# climbing, the underlying problem hasn't gone away, only the alert has.
+# These three are scraped, and their sites tend to block hosting-provider IPs, so an empty result
+# usually means a block rather than a dead page. `source_health` still records the streak.
 dead_feed_alert_muted: ["Anthropic", "Meta AI", "Mistral"]

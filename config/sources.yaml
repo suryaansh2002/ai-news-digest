@@ -1,6 +1,6 @@
 hn: true
 
-# cs.LG dropped 2026-09-12: 64 papers fetched over one week, 0 ever selected, while cs.AI
+# cs.LG was dropped: 64 papers fetched over one week, 0 ever selected, while cs.AI
 # (120 fetched -> 6 kept) and cs.CL (79 -> 6) were both productive on the same rubric/weight/
 # window. cs.LG's "most recent" listing is diluted with non-LLM applied-ML papers (bio, finance,
 # classical RL) that don't clear the bar — pure scoring cost for zero output. Re-add if that
@@ -9,9 +9,8 @@ arxiv:
   - cs.AI
   - cs.CL
 
-# Kept lean for the deep-tech edition: the two most technical tags only.
-# (artificial-intelligence / generative-ai are broad/consumer — save for a
-# future "AI for professionals" edition.) Medium is also penalized in config.yaml.
+# Kept lean on purpose: the two most technical tags only.
+# (artificial-intelligence / generative-ai are broad/consumer.) Medium is also penalized in config.yaml.
 medium_tags:
   - llm
   - machine-learning
@@ -64,13 +63,12 @@ rss:
     url: "https://magazine.sebastianraschka.com/feed"
   - name: "Import AI"
     url: "https://importai.substack.com/feed"
-  # The Sequence dropped 2026-09-12: 11 fetched over one week, 0 selected — zero-yield,
-  # same pattern as the business-analyst tier pruned the same day.
+  # The Sequence was dropped: 11 fetched over one week, 0 selected.
 
   # Reddit
   - name: "/r/MachineLearning"
     url: "https://www.reddit.com/r/MachineLearning/top/.rss?t=day"
-  # /r/LocalLLaMA dropped 2026-09-12: 50 fetched over one week, 0 selected. Re-add if the
+  # /r/LocalLLaMA was dropped: 50 fetched over one week, 0 selected. Re-add if the
   # rubric or your interests shift toward more open/local-model tooling coverage.
 
   # TODO (no clean feed — would need scraping like Anthropic/Meta):

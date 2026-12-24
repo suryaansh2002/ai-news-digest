@@ -214,10 +214,8 @@ def _parse_n_or_url(text: str, default: int = 1) -> str | int:
 
 # --- digest access (personal tool: owner + optional extra recipients) -------
 def _owner_chat_id() -> int | None:
-    """The primary chat this bot serves. Accounts/entitlement were removed when the digest
-    went back to being a personal tool — TELEGRAM_CHAT_ID is the owner's access, full stop
-    (commands, buttons). `_extra_recipient_ids` below is the one narrow exception: extra
-    recipients who get the daily push but no bot access."""
+    """The primary chat this bot serves: TELEGRAM_CHAT_ID has access to every command and button.
+    `_extra_recipient_ids` below adds people who get the daily push but no bot commands."""
     try:
         return int(settings.telegram_chat_id)
     except (TypeError, ValueError):
@@ -225,12 +223,9 @@ def _owner_chat_id() -> int | None:
 
 
 async def _extra_recipient_ids() -> set[int]:
-    """Extra recipients of the daily digest push. Reads the
-    `accounts` collection — the accounts/entitlement SYSTEM was deleted, but these rows were
-    kept deliberately (see app/db.py's note), so this re-uses them instead of introducing a
-    second place to list the same people. Add/remove someone by editing their account doc's
-    `status`/`comp` fields directly in Mongo — no redeploy needed. Delivery-only: they are NOT
-    exempt from PAUSED_NOTICE below, so bot commands still only work for the owner."""
+    """Extra recipients of the daily digest: `accounts` docs with {status: "active", comp: true}.
+    Edit them directly in Mongo, no redeploy needed. Delivery only: typed commands still work
+    for the owner alone."""
     from app.db import accounts
     owner = _owner_chat_id()
     return {
@@ -273,16 +268,12 @@ async def deliver_daily(markdown: str, *, date: str | None = None, n_items: int 
 
 
 async def _handle_deepread(chat_id: int, data: str) -> None:
-    """🔎 Deep-read button: `read:<date>:<idx>` → deep-read of that item. Also accepts the old
-    4-part `read:<edition>:<date>:<idx>` so buttons sent before the editions merged still work."""
+    """🔎 Deep-read button: `read:<date>:<idx>` → deep-read of that item."""
     from app.digest.pipeline import deepread_digest_item
     parts = data.split(":")
-    if len(parts) == 4:          # legacy: read:<edition>:<date>:<idx>
-        _, _, date, idx = parts
-    elif len(parts) == 3:
-        _, date, idx = parts
-    else:
+    if len(parts) != 3:
         return
+    _, date, idx = parts
     try:
         n = int(idx)
     except ValueError:
@@ -310,8 +301,7 @@ async def _send_digest_for(chat_id: int, date: str, *, label: str) -> None:
 
 
 async def _handle_callback(cq: dict) -> dict:
-    """Handle an inline-button tap. Only the deep-read buttons remain; onboarding, account,
-    preference and payment callbacks went with the product scaffolding.
+    """Handle an inline-button tap. The only buttons are the deep-read ones.
 
     Extra recipients (see `_extra_recipient_ids`) are let through HERE — the 🔎 button rides
     along on the digest they were sent, so leaving it dead for them would look broken — but
@@ -333,11 +323,9 @@ async def _handle_callback(cq: dict) -> dict:
     return {"ok": True}
 
 
-# Anyone who is not the owner and not an extra recipient gets this once per command
-# instead of silence — the digest had real subscribers before it went personal, and they
-# deserve an explanation, not a dead bot. (Extra recipients DO receive the digest, so telling
-# them it's "paused" would be false — they instead get no reply; see handle_update.)
-PAUSED_NOTICE = "This digest is paused and is no longer sending. Sorry for the noise!"
+# Reply to anyone who is neither the owner nor an extra recipient. (Extra recipients get no reply
+# to typed commands; see handle_update.)
+OWNER_ONLY_NOTICE = "This is a personal bot, so commands only work for its owner."
 
 
 async def handle_update(update: dict) -> dict:
@@ -371,7 +359,7 @@ async def handle_update(update: dict) -> dict:
 
     if sender_id != _owner_chat_id():
         if sender_id not in await _extra_recipient_ids():
-            await send(PAUSED_NOTICE, chat_id=sender_id)
+            await send(OWNER_ONLY_NOTICE, chat_id=sender_id)
         return {"ok": True}
 
     cmd = _strip_command(text)

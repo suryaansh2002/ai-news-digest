@@ -42,8 +42,7 @@ EXPECTED_JOB_IDS = {"daily_digest"}
 def prune_unknown_jobs(scheduler: AsyncIOScheduler) -> list[str]:
     """Remove persisted jobs this build no longer defines. Returns the ids dropped.
 
-    The Mongo jobstore outlives the code. A job whose callable was deleted — `weekly_business`
-    and `renewals` both were, in the 2026-09 strip — is happily reloaded on the next enabled
+    The Mongo jobstore outlives the code. A job whose callable was deleted is happily reloaded on the next enabled
     boot and then blows up at fire time with an import error, which is a miserable way to find
     out. `replace_existing=True` only covers ids we still register, so sweep the rest.
     Best-effort: a failure here must never stop the scheduler.

@@ -125,7 +125,7 @@ def test_load_sources_merges_both_files_and_dedupes_by_name():
     assert any("Anthropic" in n for n in names)
 
 
-# --- brief validation (ported from the business edition) ---------------------
+# --- brief validation ---------------------
 def test_voice_violations_flags_banned_phrasing_and_second_person():
     issues = P._voice_violations("You should consider how this game-changer works. " + "x " * 70)
     assert "second-person" in issues
